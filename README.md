@@ -33,11 +33,13 @@ All resumes build through one entrypoint, which auto-detects an optional
 headshot and embeds it top-right in the final PDF:
 
 ```sh
-python3 scripts/build.py              # latestresume/AdityaSharma_230958070_CSFT.tex
+python3 scripts/build.py              # the one .tex file in latestresume/
 python3 scripts/build.py --template  # generic template smoke test
 python3 scripts/build.py --all       # everything
 ```
 
+`latestresume/` is gitignored; start your resume there with
+`mkdir -p latestresume && cp templates/resume.tex latestresume/resume.tex`.
 Outputs land in `output/pdf/` (gitignored).
 
 ## Optional Photo

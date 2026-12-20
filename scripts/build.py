@@ -33,10 +33,17 @@ OUTPUT_DIR = ROOT / "output" / "pdf"
 
 PHOTO_CANDIDATES = ["assets/photo.jpg", "assets/photo.jpeg", "assets/photo.png"]
 
-TARGETS = {
-    "resume": "latestresume/AdityaSharma_230958070_CSFT.tex",
-    "template": "templates/resume.tex",
-}
+RESUME_DIR = ROOT / "latestresume"
+TEMPLATE = ROOT / "templates" / "resume.tex"
+
+
+def find_resume() -> Path | None:
+    """Return the current resume: the one .tex file in latestresume/, if any."""
+    candidates = sorted(RESUME_DIR.glob("*.tex"))
+    if len(candidates) > 1:
+        names = ", ".join(p.name for p in candidates)
+        raise SystemExit(f"latestresume/ should hold only the current resume, found: {names}")
+    return candidates[0] if candidates else None
 
 
 def find_photo() -> Path | None:
@@ -54,8 +61,7 @@ def run(cmd: list[str]) -> None:
         raise SystemExit(f"Command failed ({result.returncode}): {' '.join(cmd)}")
 
 
-def build_tex(name: str) -> Path:
-    tex = ROOT / TARGETS[name]
+def build_tex(name: str, tex: Path) -> Path:
     if not tex.is_file():
         raise SystemExit(f"Missing source: {tex}")
     if shutil.which("tectonic") is None:
@@ -81,13 +87,25 @@ def main() -> None:
     group.add_argument("--all", action="store_true", help="Build everything")
     args = parser.parse_args()
 
+    if args.template:
+        build_tex("template", TEMPLATE)
+        return
+
+    resume = find_resume()
     if args.all:
-        build_tex("resume")
-        build_tex("template")
-    elif args.template:
-        build_tex("template")
+        if resume:
+            build_tex("resume", resume)
+        else:
+            print("[resume] skipped: no .tex file in latestresume/")
+        build_tex("template", TEMPLATE)
+    elif resume:
+        build_tex("resume", resume)
     else:
-        build_tex("resume")
+        raise SystemExit(
+            "No resume found: latestresume/ has no .tex file. Start one with\n"
+            "  mkdir -p latestresume && cp templates/resume.tex latestresume/resume.tex\n"
+            "or build only the template with --template."
+        )
 
 
 if __name__ == "__main__":
