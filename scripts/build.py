@@ -18,7 +18,8 @@ Usage (from repo root):
     python3 scripts/build.py --template   # generic public template (smoke test)
     python3 scripts/build.py --all        # everything
 
-Outputs land in output/pdf/ (gitignored).
+The current resume goes to output/pdf/. The generic template goes to
+output/pdf/template/ so it cannot replace a current resume with the same name.
 """
 
 from __future__ import annotations
@@ -33,10 +34,17 @@ OUTPUT_DIR = ROOT / "output" / "pdf"
 
 PHOTO_CANDIDATES = ["assets/photo.jpg", "assets/photo.jpeg", "assets/photo.png"]
 
-TARGETS = {
-    "resume": "latestresume/AdityaSharma_230958070_CSFT.tex",
-    "template": "templates/resume.tex",
-}
+RESUME_DIR = ROOT / "latestresume"
+TEMPLATE = ROOT / "templates" / "resume.tex"
+
+
+def find_resume() -> Path | None:
+    """Return the current resume: the one .tex file in latestresume/, if any."""
+    candidates = sorted(path for path in RESUME_DIR.glob("*.tex") if path.is_file())
+    if len(candidates) > 1:
+        names = ", ".join(p.name for p in candidates)
+        raise SystemExit(f"latestresume/ should hold only the current resume, found: {names}")
+    return candidates[0] if candidates else None
 
 
 def find_photo() -> Path | None:
@@ -54,19 +62,21 @@ def run(cmd: list[str]) -> None:
         raise SystemExit(f"Command failed ({result.returncode}): {' '.join(cmd)}")
 
 
-def build_tex(name: str) -> Path:
-    tex = ROOT / TARGETS[name]
+def build_tex(name: str, tex: Path) -> Path:
     if not tex.is_file():
         raise SystemExit(f"Missing source: {tex}")
     if shutil.which("tectonic") is None:
         raise SystemExit("tectonic not found on PATH. Install it: https://tectonic-typesetting.github.io/")
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    # Tectonic names the PDF from the source stem. The generic template
+    # and the suggested personal source are both named resume.tex.
+    output_dir = OUTPUT_DIR / "template" if name == "template" else OUTPUT_DIR
+    output_dir.mkdir(parents=True, exist_ok=True)
     photo = find_photo()
     print(f"[{name}] photo: {photo.relative_to(ROOT) if photo else 'none (centered header)'}")
 
-    run(["tectonic", "-o", str(OUTPUT_DIR), str(tex)])
-    pdf = OUTPUT_DIR / (tex.stem + ".pdf")
+    run(["tectonic", "-o", str(output_dir), str(tex)])
+    pdf = output_dir / (tex.stem + ".pdf")
     if not pdf.is_file():
         raise SystemExit(f"Expected output missing: {pdf}")
     print(f"[{name}] wrote {pdf.relative_to(ROOT)} ({pdf.stat().st_size // 1024} KiB)")
@@ -81,13 +91,25 @@ def main() -> None:
     group.add_argument("--all", action="store_true", help="Build everything")
     args = parser.parse_args()
 
+    if args.template:
+        build_tex("template", TEMPLATE)
+        return
+
+    resume = find_resume()
     if args.all:
-        build_tex("resume")
-        build_tex("template")
-    elif args.template:
-        build_tex("template")
+        if resume:
+            build_tex("resume", resume)
+        else:
+            print("[resume] skipped: no .tex file in latestresume/")
+        build_tex("template", TEMPLATE)
+    elif resume:
+        build_tex("resume", resume)
     else:
-        build_tex("resume")
+        raise SystemExit(
+            "No resume found: latestresume/ has no .tex file. Start one with\n"
+            "  mkdir -p latestresume && cp -n templates/resume.tex latestresume/resume.tex\n"
+            "or build only the template with --template."
+        )
 
 
 if __name__ == "__main__":

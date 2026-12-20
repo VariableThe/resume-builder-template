@@ -33,12 +33,17 @@ All resumes build through one entrypoint, which auto-detects an optional
 headshot and embeds it top-right in the final PDF:
 
 ```sh
-python3 scripts/build.py              # latestresume/AdityaSharma_230958070_CSFT.tex
+python3 scripts/build.py              # the one .tex file in latestresume/
 python3 scripts/build.py --template  # generic template smoke test
 python3 scripts/build.py --all       # everything
 ```
 
-Outputs land in `output/pdf/` (gitignored).
+`latestresume/` is gitignored; start your resume there with
+`mkdir -p latestresume && cp -n templates/resume.tex latestresume/resume.tex`.
+Your resume lands in `output/pdf/`. The generic template always lands in
+`output/pdf/template/resume.pdf`, so either command can run without replacing
+your resume. Both outputs are gitignored. Run the build-routing tests with
+`python3 -m unittest discover -s tests`.
 
 ## Optional Photo
 
