@@ -39,8 +39,11 @@ python3 scripts/build.py --all       # everything
 ```
 
 `latestresume/` is gitignored; start your resume there with
-`mkdir -p latestresume && cp templates/resume.tex latestresume/resume.tex`.
-Outputs land in `output/pdf/` (gitignored).
+`mkdir -p latestresume && cp -n templates/resume.tex latestresume/resume.tex`.
+Your resume lands in `output/pdf/`. The generic template always lands in
+`output/pdf/template/resume.pdf`, so either command can run without replacing
+your resume. Both outputs are gitignored. Run the build-routing tests with
+`python3 -m unittest discover -s tests`.
 
 ## Optional Photo
 
